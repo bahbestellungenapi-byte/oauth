@@ -1,18 +1,33 @@
 <!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>Anmeldung läuft…</title></head>
+<head><meta charset="utf-8"><title>Anmeldung läuft…</title>
+<style>body{font-family:sans-serif;background:#111;color:#aaa;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}</style>
+</head>
 <body>
-<p style="font-family:sans-serif;color:#555;margin:40px">Anmeldung wird abgeschlossen…</p>
+<div style="text-align:center">
+  <div style="font-size:32px;margin-bottom:16px">✓</div>
+  <div>Anmeldung erfolgreich — dieser Tab schließt sich gleich.</div>
+</div>
 <script>
-  const hash = new URLSearchParams(window.location.hash.slice(1));
+  const hash  = new URLSearchParams(window.location.hash.slice(1));
   const token = hash.get("access_token");
   const error = hash.get("error");
-  if (token) {
-    window.opener?.postMessage({ type: "GMAIL_TOKEN", token }, "*");
-  } else {
-    window.opener?.postMessage({ type: "GMAIL_ERROR", error: error || "Unbekannter Fehler" }, "*");
-  }
-  window.close();
+  const msg   = token
+    ? { type: "GMAIL_TOKEN", token }
+    : { type: "GMAIL_ERROR", error: error || "Unbekannter Fehler" };
+
+  // 1. BroadcastChannel (funktioniert zwischen Tabs im selben Browser)
+  try {
+    const ch = new BroadcastChannel("gmail_oauth");
+    ch.postMessage(msg);
+    ch.close();
+  } catch(_) {}
+
+  // 2. postMessage an opener (Fallback)
+  try { window.opener?.postMessage(msg, "*"); } catch(_) {}
+
+  // Tab nach kurzer Verzögerung schließen
+  setTimeout(() => window.close(), 1500);
 </script>
 </body>
 </html>
